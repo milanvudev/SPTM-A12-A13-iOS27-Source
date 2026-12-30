@@ -1,33 +1,74 @@
 # SPTM A12/A13 iOS 27 Source
 
-SPTM/PPL research source for **A12/A13 devices on iOS 27**, maintained by **MilanVu**.
+Kernel exploit, kernel read/write (KRW), and PPL/SPTM research source for **A12/A13 devices on iOS 27**, maintained by **MilanVu**.
 
-This project focuses on the Terminus kernel exploit and kernel read/write (KRW) primitive, PPL/SPTM-related components, jailbreak environment detection, and the supporting `libjailbreak` layer.
+This project brings together the Terminus kernel exploit and KRW primitive, Momentarius PPL bypass components, Titan reference code, jailbreak environment detection, and the supporting `libjailbreak` layer.
 
 > **Important:** This repository is intended for research and architecture study. It is **not a complete jailbreak**, not a standalone build, and does not provide an SPTM bypass for A14 or later devices running iOS 27.
 
-## Overview
+## Exploit flow
 
-The source covers:
+```text
+Terminus kernel exploit
+        ↓
+Kernel read/write primitive
+        ↓
+Momentarius PPL bypass
+        ↓
+libjailbreak physical read/write and trust cache setup
+```
 
-- The Terminus kernel exploit, KASLR slide handling, target profiles, transport layer, and KRW API.
-- Detection of SPTM/TXM and PPL-only environments.
-- Selection and execution of PPL/SPTM bypass components.
-- Integration between kernel read/write primitives and `libjailbreak`.
-- Page-table handling, physical read/write, trust cache data, and system information.
-- PPL/SPTM status handling in the interface and settings.
+## What's included
 
-It is suitable for studying the A12/A13 implementation, comparing it with A14 and later architectures, and researching the surrounding jailbreak components. It does not produce an IPA and cannot be installed directly on an iPhone.
+- Terminus kernel exploit and KRW implementation.
+- KASLR slide and leak handling.
+- Device and firmware target profiles.
+- KRW transport, HWX layout, and conformance checks.
+- Momentarius PPL bypass source for A12/A13.
+- Titan PPL/SPTM reference components.
+- SPTM/TXM and PPL environment detection.
+- `libjailbreak` kernel, physical read/write, translation, signature, and trust cache support.
+- Interface settings and localization resources related to PPL/SPTM status.
+
+## Repository layout
+
+```text
+Application/Dopamine/
+├── Exploits/
+│   ├── Terminus/       Kernel exploit and KRW
+│   ├── momentarius/    A12/A13 PPL bypass
+│   └── Titan/          PPL/SPTM reference components
+├── Jailbreak/          Environment detection and orchestration
+└── UI/                 Settings interface
+
+BaseBin/
+├── libjailbreak/       Kernel and physical read/write support
+└── launchdhook/        Jailbreak server and launchd integration
+```
 
 ## Main components
 
-### Environment detection and jailbreak orchestration
+### Terminus kernel exploit and KRW
 
-- `Application/Dopamine/Jailbreak/DOEnvironmentManager.h`
-- `Application/Dopamine/Jailbreak/DOEnvironmentManager.m`
-- `Application/Dopamine/Jailbreak/DOJailbreaker.m`
+```text
+Application/Dopamine/Exploits/Terminus/
+```
 
-These files contain device and chip detection, SPTM/TXM checks, supported iOS range logic, and jailbreak orchestration.
+Terminus is the kernel-exploit and kernel read/write component used before the PPL bypass stage on A12/A13. The included source covers the exploit entry point, KASLR handling, target profiles, transport, HWX layout, conformance checks, and the public KRW API.
+
+Key files:
+
+- `Terminus.m` — exploit entry point and integration.
+- `krw/krw.m` — core kernel-exploit and primitive implementation.
+- `krw/krw_api.m` — stable KRW API, including `krw_kreadbuf`, `krw_kwritebuf`, and exact 64-bit write helpers.
+- `krw/transport.m` — KRW transport layer.
+- `krw/target_profile.m` — device and firmware target profiles.
+- `krw/hwx_layout.m` — HWX layout handling.
+- `kaslr/kaslr_slide.c` and `kaslr/leak.c` — KASLR slide and leak support.
+- `third_party/libgrabkernel2/` — kernel acquisition support.
+- `third_party/partial/` — partial kernel-related support code.
+
+Kernel read/write is an important primitive, but on A14 and later devices it is not enough by itself to complete a jailbreak without a corresponding SPTM bypass.
 
 ### Momentarius
 
@@ -45,39 +86,13 @@ Application/Dopamine/Exploits/Titan/
 
 This directory contains the Titan reference components included in this project: `titan.m`, `gfx.m`, and `info.h`. Titan relates to PPL/SPTM handling on newer chips within older supported iOS ranges. It does not add A14 support on iOS 27.
 
-### Terminus kernel exploit and KRW
+### Environment detection and orchestration
 
-```text
-Application/Dopamine/Exploits/Terminus/
-```
+- `Application/Dopamine/Jailbreak/DOEnvironmentManager.h`
+- `Application/Dopamine/Jailbreak/DOEnvironmentManager.m`
+- `Application/Dopamine/Jailbreak/DOJailbreaker.m`
 
-Terminus is the kernel-exploit and kernel read/write component used before the PPL bypass stage on A12/A13. The included source covers the exploit entry point, KASLR slide and leak handling, target profiles, transport, HWX layout, conformance checks, and the public KRW API.
-
-Key files include:
-
-- `Terminus.m` — exploit entry point and integration.
-- `krw/krw.m` — core kernel-exploit and primitive implementation.
-- `krw/krw_api.m` — stable KRW API, including `krw_kreadbuf`, `krw_kwritebuf`, and exact 64-bit write helpers.
-- `krw/transport.m` — KRW transport layer.
-- `krw/target_profile.m` — device and firmware target profiles.
-- `krw/hwx_layout.m` — HWX layout handling.
-- `kaslr/kaslr_slide.c` and `kaslr/leak.c` — KASLR slide and leak support.
-- `third_party/libgrabkernel2/` — kernel acquisition support.
-- `third_party/partial/` — partial kernel-related support code.
-
-The high-level A12/A13 flow is:
-
-```text
-Terminus kernel exploit
-        ↓
-Kernel read/write primitive
-        ↓
-Momentarius PPL bypass
-        ↓
-libjailbreak physical read/write and trust cache setup
-```
-
-Kernel read/write is an important primitive, but on A14 and later devices it is not enough by itself to complete a jailbreak without a corresponding SPTM bypass.
+These files contain device and chip detection, SPTM/TXM checks, supported iOS range logic, and jailbreak orchestration.
 
 ### libjailbreak
 
@@ -88,10 +103,6 @@ BaseBin/libjailbreak/src/
 `libjailbreak` is the userspace support layer used after the required primitives are available. It includes kernel handling, address translation, physical read/write, trust cache handling, signatures, and SPTM-related system information.
 
 The SPTM-aware functions in `libjailbreak` do not by themselves constitute an SPTM bypass. They primarily provide detection, state management, and jailbreak-environment support after a bypass has already succeeded.
-
-### Interface and localization
-
-The project also includes `DOSettingsController.m` and `Localizable.strings` files that reference PPL/SPTM status in the interface.
 
 ## Supported scope
 
@@ -115,13 +126,15 @@ Do not simply edit metadata, CPU family checks, or supported iOS ranges and expe
 - Is not evidence of an A14/iOS 27 SPTM bypass.
 - Should not be tested on a primary device without understanding the primitives, prerequisites, and risk of panics or bootloops.
 
+## Security
+
+Please read [`SECURITY.md`](SECURITY.md) before opening an issue. Do not post serial numbers, IMEI values, signing certificates, provisioning profiles, passwords, tokens, or other credentials.
+
 ## License
 
-This project is distributed under the MIT License. See [`LICENSE.md`](LICENSE.md) for the full license text and copyright notice. Preserve the copyright and license notices when copying, modifying, or redistributing the code. Third-party components may be subject to their own licenses.
+The main project license is the MIT License. See [`LICENSE.md`](LICENSE.md) for the full license text and copyright notice.
 
-## Summary
-
-`SPTM-A12-A13-iOS27-Source` is a research project covering PPL/SPTM components, kernel primitives, and `libjailbreak` for A12/A13 devices on iOS 27. It is not a complete jailbreak and does not unlock A14 devices running iOS 27.
+Some components include their own license files and remain subject to those terms. In particular, the Terminus component includes [`Application/Dopamine/Exploits/Terminus/LICENSE.txt`](Application/Dopamine/Exploits/Terminus/LICENSE.txt), and third-party components under `third_party/` include their respective licenses. Preserve all copyright and license notices when copying, modifying, or redistributing the code.
 
 ## Acknowledgements
 
